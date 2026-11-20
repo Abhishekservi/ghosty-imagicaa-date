@@ -1,0 +1,23 @@
+# Local credentials and environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+# Local databases, uploaded assets, and provider state
+.local/
+.netlify/
+.wrangler/
+.openai/hosting.json
+.openai/state/
+*.sqlite
+*.sqlite-*
+*.db
+# Dependencies and generated output
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store

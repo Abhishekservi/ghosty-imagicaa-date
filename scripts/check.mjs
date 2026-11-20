@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+const worker=(await import('../dist/server/index.js')).default;
+const db=new DatabaseSync(':memory:');db.exec(readFileSync('drizzle/0000_activity.sql','utf8'));db.exec(readFileSync('drizzle/0001_settings.sql','utf8'));
+const DB={prepare(sql){let values=[];const stmt=db.prepare(sql);return {bind(...v){values=v;return this;},async run(){return stmt.run(...values);},async first(){return stmt.get(...values);},async all(){return {results:stmt.all(...values)};}};}};
+const env={DB,TRACKING_OWNER_EMAIL:'owner@example.test'};
+const ownerHeaders={'oai-authenticated-user-id':'test-owner','oai-authenticated-user-email':'owner@example.test'};
+const post=(data,origin='https://date.test',extra={})=>new Request('https://date.test/api/event',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',...extra},body:JSON.stringify(data)});
+assert.equal((await worker.fetch(new Request('https://date.test/'),env)).status,200);
+assert.equal((await worker.fetch(new Request('https://date.test/activity'),env)).status,401);
+assert.equal((await worker.fetch(new Request('https://date.test/api/activity'),env)).status,401);
+assert.equal((await worker.fetch(new Request('https://date.test/api/activity',{headers:{...ownerHeaders,'oai-authenticated-user-email':'visitor@example.test'}}),env)).status,401);
+const session=crypto.randomUUID();
+for(const type of ['open','open','yes','yes'])assert.equal((await worker.fetch(post({session,type}),env)).status,204);
+assert.equal((await worker.fetch(post({session,type:'open'},'https://wrong.test'),env)).status,403);
+assert.equal((await worker.fetch(post({session:'invalid',type:'open'}),env)).status,400);
+assert.equal((await worker.fetch(post({session:crypto.randomUUID(),type:'open'},'https://date.test',ownerHeaders),env)).status,204);
+const activity=await (await worker.fetch(new Request('https://date.test/api/activity',{headers:ownerHeaders}),env)).json();
+assert.equal(activity.opens,1);assert.equal(activity.yeses,1);assert.equal(activity.events.length,2);
+assert.ok(!('email' in activity.events[0]));
+assert.equal((await worker.fetch(new Request('https://date.test/activity',{headers:ownerHeaders}),env)).status,200);
+console.log('Passed: private activity access, visit/Yes persistence, deduplication, owner exclusion, input and origin validation.');
+
+assert.equal((await worker.fetch(new Request('https://date.test/admin'),env)).status,401);
+const publicPage=await (await worker.fetch(new Request('https://date.test/'),env)).text();
+assert.ok(!publicPage.includes('id="editor"'));assert.ok(!publicPage.includes('id="personalize"'));assert.ok(!publicPage.includes('Maybe later?'));assert.ok(publicPage.includes('Yours, your favourite human - Buddhu'));
+const adminPage=await (await worker.fetch(new Request('https://date.test/admin',{headers:ownerHeaders}),env)).text();assert.ok(adminPage.includes('id="editor"'));
+const config=JSON.parse(publicPage.match(/<script type="application\/json" id="site-config">([\s\S]*?)<\/script>/)[1]);config.name='My Ghosty';
+const settingsRequest=(auth=true)=>new Request('https://date.test/api/settings',{method:'POST',headers:{Origin:'https://date.test','Content-Type':'application/json',...(auth?ownerHeaders:{})},body:JSON.stringify(config)});
+assert.equal((await worker.fetch(settingsRequest(false),env)).status,401);
+assert.equal((await worker.fetch(settingsRequest(),env)).status,200);
+const updated=await (await worker.fetch(new Request('https://date.test/'),env)).text();assert.ok(updated.includes('"name":"My Ghosty"'));
+config.name='</script><img src=x onerror=alert(1)>';
+assert.equal((await worker.fetch(settingsRequest(),env)).status,200);
+const escaped=await (await worker.fetch(new Request('https://date.test/'),env)).text();assert.ok(!escaped.includes('<img src=x onerror=alert(1)>'));
+console.log('Passed: owner-only editing, saved live configuration, clean visitor footer, removed Maybe, and script injection protection.');
+
+assert.equal(JSON.parse(escaped.match(/<script type="application\/json" id="site-config">([\s\S]*?)<\/script>/)[1]).name,config.name);
+
+const netlifyEnv={...env,PUBLIC_INVITATION_URL:'https://surprise.netlify.app'};
+const netlifySession=crypto.randomUUID();
+assert.equal((await worker.fetch(post({session:netlifySession,type:'open'},'https://surprise.netlify.app'),netlifyEnv)).status,204);
+assert.equal((await worker.fetch(post({session:crypto.randomUUID(),type:'open'},'https://other.netlify.app'),netlifyEnv)).status,403);
+const editorWithPublicLink=await (await worker.fetch(new Request('https://date.test/admin',{headers:ownerHeaders}),netlifyEnv)).text();
+assert.ok(editorWithPublicLink.includes('copy("https://surprise.netlify.app/")'));
+console.log('Passed: exact Netlify origin for tracking, rejection of other origins, and public link in private editor.');

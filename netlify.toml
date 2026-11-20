@@ -1,0 +1,26 @@
+[build]
+  publish = "netlify/public"
+
+[[redirects]]
+  from = "/admin"
+  to = "https://a-little-date-for-ghosty-201126.sabletoad32.chatgpt.site/admin"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/activity"
+  to = "https://a-little-date-for-ghosty-201126.sabletoad32.chatgpt.site/activity"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/api/event"
+  to = "https://a-little-date-for-ghosty-201126.sabletoad32.chatgpt.site/api/event"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "https://a-little-date-for-ghosty-201126.sabletoad32.chatgpt.site/:splat"
+  status = 200
+  force = true
