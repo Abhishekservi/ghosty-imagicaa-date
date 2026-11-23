@@ -23,3 +23,5 @@ The initial GitHub commit uses the account's GitHub no-reply identity instead of
 ## Checks
 
 The export is scanned for credential patterns and private local paths before upload. Public activity and settings endpoints are checked without authentication. Regression checks cover owner-only settings/activity access, exact-origin validation, script injection handling, the No-to-Yes gesture guard, celebration cleanup, and reduced-motion behavior. A source scan cannot guarantee that no secret exists anywhere in a hosting provider account; provider-managed secrets are not part of this repository.
+
+The analytics upgrade is included. Production visitor IDs, event histories and device details are runtime database records and are not exported to this repository. Test fixtures contain invented device data only. The public site retains a compact disclosure and an off switch.

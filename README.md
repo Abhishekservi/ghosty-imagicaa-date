@@ -37,6 +37,8 @@ For Netlify publication, run the official Netlify CLI from this directory and de
 
 ## Personalization and privacy
 
-Use the protected `/admin` page to change live details. The nicknames, message, date, and location are intended public invitation content. Optional photo URLs become visible to visitors if configured. Anonymous visit and Yes events are stored server-side; IP addresses, screen recordings, and keystrokes are not stored by this application. Hosting providers may maintain their own service logs.
+Use the protected `/admin` page to change live details. The nicknames, message, date, and location are intended public invitation content. Optional photo URLs become visible to visitors if configured. Disclosed first-party analytics start automatically with an off switch. Random browser identifiers, device/connection details when available, estimated active time, and named interactions are stored in the private Activity Center; IP addresses, screen recordings, and keystrokes are not stored by this application. Hosting providers may maintain their own service logs.
 
 See [PRIVACY.md](PRIVACY.md) for the export review.
+
+See [ANALYTICS.md](ANALYTICS.md) for data fields, timing estimates and limitations.

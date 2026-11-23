@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node scripts/check.mjs && node scripts/check-interactions.mjs",
+    "test": "node scripts/check.mjs && node scripts/check-interactions.mjs && node scripts/check-analytics.mjs",
     "validate": "node scripts/validate-artifact.mjs",
     "start": "node scripts/build.mjs && node scripts/preview.mjs"
   }
